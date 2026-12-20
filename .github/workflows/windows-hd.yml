@@ -4,14 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       renderer:
-        description: Use the normal graphics settings or CPU rendering on a headless runner
+        description: Run the self-test with software or default rendering, or launch the player without test flags
         type: choice
         options:
           - software
           - default
+          - player
         default: software
       gallery:
-        description: Install all three original photo packs through the game (4.41 GB)
+        description: Install all three photo packs (4.41 GB), using manual installation in player mode
         type: boolean
         default: false
 
@@ -36,7 +37,18 @@ jobs:
           if ((Get-FileHash game.zip -Algorithm SHA256).Hash -ne $sha) { throw 'Game archive checksum mismatch' }
           Expand-Archive -LiteralPath game.zip -DestinationPath 'Nanshan HD'
           Remove-Item -LiteralPath game.zip
+      - name: Place the original photo archives beside the game
+        if: inputs.renderer == 'player' && inputs.gallery
+        shell: pwsh
+        run: |
+          $folder = 'Nanshan HD/Walk-Nanshan-v0.27.2-Windows-HD-x64'
+          foreach ($part in 1..3) {
+            $file = "Walk-Nanshan-v0.27.2-Gallery-$part.zip"
+            curl.exe -fLsS --retry 3 --max-time 360 -o "$folder/$file" "https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/$file"
+            if ($LASTEXITCODE -ne 0) { throw "Photo download failed for part $part" }
+          }
       - name: Run the packaged game on Windows x64
+        if: inputs.renderer != 'player'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -98,9 +110,92 @@ jobs:
             if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $digests[$part-1]) { throw "Bad gallery archive $part" }
             Write-Host "Verified 300 original photos in archive $part"
           }
+      - name: Launch without test flags and capture the player window
+        if: inputs.renderer == 'player'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Drawing
+          # Deliver ordinary key messages only to the game window in this disposable VM.
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class GameWindow {
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, int key, int bits);
+            [DllImport("user32.dll")] public static extern int MapVirtualKey(int key, int kind);
+            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+            [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int command);
+            [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int height, bool repaint);
+          }
+          '@
+          $exe = Get-Item -LiteralPath 'Nanshan HD/Walk-Nanshan-v0.27.2-Windows-HD-x64/Walk Nanshan.exe'
+          $output = (New-Item -ItemType Directory -Force 'evidence').FullName
+          $game = Start-Process -FilePath $exe.FullName -PassThru
+          function Send-GameKey([int]$key, [int]$duration = 150) {
+            if ($game.HasExited) { throw 'Game exited before the last action' }
+            $bits = ([GameWindow]::MapVirtualKey($key,0) -shl 16) -bor 1
+            if (![GameWindow]::PostMessage($window,0x100,$key,$bits)) { throw 'Key press failed' }
+            Start-Sleep -Milliseconds $duration
+            if (![GameWindow]::PostMessage($window,0x101,$key,($bits -bor -1073741824))) { throw 'Key release failed' }
+          }
+          function Save-GameFrame([string]$name) {
+            $bitmap = [Drawing.Bitmap]::new(960,680)
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $dc = $graphics.GetHdc()
+            try { $captured = [GameWindow]::PrintWindow($window,$dc,3) }
+            finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
+            if ($captured) { $bitmap.Save("$output/$name.png",[Drawing.Imaging.ImageFormat]::Png) }
+            $bitmap.Dispose()
+            Write-Host "Game frame $name captured: $captured"
+          }
+          try {
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Seconds 1
+              $game.Refresh()
+              $window = $game.MainWindowHandle
+              if ($window -ne [IntPtr]::Zero) { break }
+            }
+            if ($window -eq [IntPtr]::Zero) { throw 'The game did not open a window' }
+            [void][GameWindow]::ShowWindowAsync($window,9)
+            Start-Sleep -Seconds 2
+            [void][GameWindow]::MoveWindow($window,0,0,960,680,$true)
+            $photos = Join-Path ([Environment]::GetFolderPath('MyPictures')) '漫步南山'
+            Start-Sleep -Seconds 94
+            for ($i = 0; $i -lt 6; $i++) {
+              Send-GameKey 80 # P saves the scene from the current camera.
+              Start-Sleep -Seconds 14
+              if (@(Get-ChildItem -LiteralPath $photos -Filter 'Nanshan-*.jpg' -ErrorAction SilentlyContinue).Count) { break }
+            }
+            Save-GameFrame '01-street'
+            Send-GameKey 69 # E enters the nearest car.
+            Start-Sleep -Seconds 16
+            Send-GameKey 87 12000 # W accelerates.
+            Save-GameFrame '02-driving'
+            Send-GameKey 80
+            Send-GameKey 32 3000 # Space brakes.
+            Start-Sleep -Seconds 12
+            Save-GameFrame '03-brake'
+            Send-GameKey 69
+            Start-Sleep -Seconds 5
+            Send-GameKey 77 # M opens the map.
+            Start-Sleep -Seconds 10
+            Save-GameFrame '04-map'
+            Send-GameKey 27
+            Start-Sleep -Seconds 4
+            Send-GameKey 76 # L opens the gallery.
+            Start-Sleep -Seconds 14
+            Save-GameFrame '05-gallery'
+            $pictures = @(Get-ChildItem -LiteralPath $photos -Filter 'Nanshan-*.jpg' -File -ErrorAction SilentlyContinue)
+            $pictures | Copy-Item -Destination $output
+            if ($pictures.Count -lt 2) { throw 'The game did not save both player photos' }
+            if ($game.HasExited) { throw 'Game exited unexpectedly' }
+            Write-Host "Saved $($pictures.Count) in-game photographs for visual review"
+          } finally {
+            if (!$game.HasExited) { [void]$game.CloseMainWindow() }
+          }
       - name: Save game screenshots and the Windows test report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: windows-game-evidence-${{ inputs.renderer }}
           path: evidence/
