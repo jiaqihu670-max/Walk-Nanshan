@@ -1,0 +1,38 @@
+name: Windows 试玩版验证
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: 下载公开的 Windows x64 版并核对 SHA-256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Windows-x64.zip'
+          $sha = 'c5d326b1c18223b6bf2af10f08dcb161be4eaadad393ab60db4ee47706151e13'
+          Invoke-WebRequest -Uri $url -OutFile 'game.zip' -MaximumRetryCount 3 -RetryIntervalSec 5
+          if ((Get-FileHash game.zip -Algorithm SHA256).Hash -ne $sha) { throw 'ZIP checksum mismatch' }
+          Expand-Archive -LiteralPath game.zip -DestinationPath '南山 试玩'
+      - name: 启动游戏，验证场景、驾驶、地图和拍照
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-Item -LiteralPath '南山 试玩/Walk-Nanshan-v0.27.2-Windows-x64/Walk Nanshan.exe'
+          Write-Host $exe.VersionInfo.ProductName $exe.VersionInfo.FileVersion
+          if ($exe.VersionInfo.FileVersion -ne '0.27.2.1') { throw 'Unexpected Windows build' }
+          # The hosted VM has no dedicated GPU. Only this test uses software rendering.
+          $game = Start-Process -FilePath $exe.FullName -ArgumentList '--walk-self-test','--use-angle=swiftshader','--enable-unsafe-swiftshader' -PassThru
+          if (-not $game.WaitForExit(360000)) { throw 'Test timed out' }
+          $report = Join-Path $env:TEMP "WalkNanshan-QA-$($game.Id)/result.json"
+          Write-Host "Exit code $($game.ExitCode)"
+          $json = Get-Content -Raw -LiteralPath $report
+          Write-Host $json
+          $result = ConvertFrom-Json $json
+          if ($game.ExitCode -ne 0 -or -not $result.ok -or $result.platform -ne 'win32' -or $result.arch -ne 'x64') {
+            throw 'Windows x64 test failed'
+          }
