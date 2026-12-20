@@ -1,0 +1,69 @@
+name: Windows HD release verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      gallery:
+        description: Install all three original photo packs through the game (4.41 GB)
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 24
+    env:
+      TEST_GALLERY: ${{ inputs.gallery }}
+    steps:
+      - name: Download and verify the Windows HD base game
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Windows-HD-x64.zip'
+          $sha = 'd0e62a60fb7fe00124bf8b3dc7e13c166a588ae4aa1771c12dde27948e9fd64d'
+          curl.exe -fLsS --retry 3 --retry-delay 5 --max-time 320 -o game.zip $url
+          if ($LASTEXITCODE -ne 0) { throw 'Game download failed' }
+          if ((Get-FileHash game.zip -Algorithm SHA256).Hash -ne $sha) { throw 'Game archive checksum mismatch' }
+          Expand-Archive -LiteralPath game.zip -DestinationPath 'Nanshan HD'
+          Remove-Item -LiteralPath game.zip
+      - name: Run the packaged game on Windows x64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-Item -LiteralPath 'Nanshan HD/Walk-Nanshan-v0.27.2-Windows-HD-x64/Walk Nanshan.exe'
+          if ($exe.VersionInfo.FileVersion -ne '0.27.2.2') { throw 'Unexpected Windows build' }
+          # The hosted runner uses CPU rendering. The player build defaults to hardware acceleration.
+          $options = @('--walk-self-test','--use-angle=swiftshader','--enable-unsafe-swiftshader')
+          if ($env:TEST_GALLERY -eq 'true') { $options += '--walk-install-gallery-test' }
+          $game = Start-Process -FilePath $exe.FullName -ArgumentList $options -PassThru
+          if (-not $game.WaitForExit(900000)) { throw 'Game test timed out' }
+          $report = Join-Path $env:TEMP "WalkNanshan-QA-$($game.Id)/result.json"
+          Write-Host "Exit code $($game.ExitCode)"
+          $json = Get-Content -Raw -LiteralPath $report
+          Write-Host $json
+          $result = ConvertFrom-Json $json
+          if ($game.ExitCode -ne 0 -or -not $result.ok -or $result.platform -ne 'win32' -or $result.arch -ne 'x64') {
+            throw 'Windows x64 game test failed'
+          }
+          if (-not $result.hd.visible -or $result.hd.failures -ne 0 -or $result.initialPhotos -ne 0 -or $result.gallery -ne 900) {
+            throw 'The high-detail base game did not load correctly'
+          }
+          if ($env:TEST_GALLERY -eq 'true' -and ($result.installed -ne 900 -or $result.samples.Count -ne 3)) {
+            throw 'The in-game gallery installation did not pass'
+          }
+      - name: Verify each photo archive against its release hash
+        if: inputs.gallery
+        shell: pwsh
+        run: |
+          $digests = @(
+            'c5a0e939ecfaa191b35ed4772ca9289a41bdec22cae092385710cbfdcaa6b5e2',
+            'c938abc050b6920ed470695d3773d721b963d2d572b913e6327a6950a6db0a5f',
+            '15116a4634498fcf5fd06350df9d4a857dcc8c1a1172474a867b0ea87640248a'
+          )
+          foreach ($part in 1..3) {
+            $file = "Nanshan HD/Walk-Nanshan-v0.27.2-Windows-HD-x64/Walk-Nanshan-v0.27.2-Gallery-$part.zip"
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $digests[$part-1]) { throw "Bad gallery archive $part" }
+            Write-Host "Verified 300 original photos in archive $part"
+          }
