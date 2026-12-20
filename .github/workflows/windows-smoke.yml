@@ -1,4 +1,4 @@
-name: Windows 试玩版验证
+name: Windows x64 smoke test
 on:
   workflow_dispatch:
 
@@ -9,7 +9,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - name: 下载公开的 Windows x64 版并核对 SHA-256
+      - name: Download the public release and verify its SHA-256 checksum
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -17,8 +17,9 @@ jobs:
           $sha = 'c5d326b1c18223b6bf2af10f08dcb161be4eaadad393ab60db4ee47706151e13'
           Invoke-WebRequest -Uri $url -OutFile 'game.zip' -MaximumRetryCount 3 -RetryIntervalSec 5
           if ((Get-FileHash game.zip -Algorithm SHA256).Hash -ne $sha) { throw 'ZIP checksum mismatch' }
+          # Cover Unicode characters and spaces in the installation path.
           Expand-Archive -LiteralPath game.zip -DestinationPath '南山 试玩'
-      - name: 启动游戏，验证场景、驾驶、地图和拍照
+      - name: Launch the game and test driving, maps and photo capture
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
