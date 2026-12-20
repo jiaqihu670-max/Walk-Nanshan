@@ -3,6 +3,13 @@ name: Windows HD release verification
 on:
   workflow_dispatch:
     inputs:
+      renderer:
+        description: Use the normal graphics settings or CPU rendering on a headless runner
+        type: choice
+        options:
+          - software
+          - default
+        default: software
       gallery:
         description: Install all three original photo packs through the game (4.41 GB)
         type: boolean
@@ -15,6 +22,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 24
     env:
+      RENDERER: ${{ inputs.renderer }}
       TEST_GALLERY: ${{ inputs.gallery }}
     steps:
       - name: Download and verify the Windows HD base game
@@ -34,12 +42,35 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $exe = Get-Item -LiteralPath 'Nanshan HD/Walk-Nanshan-v0.27.2-Windows-HD-x64/Walk Nanshan.exe'
           if ($exe.VersionInfo.FileVersion -ne '0.27.2.2') { throw 'Unexpected Windows build' }
-          # The hosted runner uses CPU rendering. The player build defaults to hardware acceleration.
-          $options = @('--walk-self-test','--use-angle=swiftshader','--enable-unsafe-swiftshader')
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption,OSArchitecture,Version
+          Get-CimInstance Win32_VideoController | Format-List Name,DriverVersion
+          Write-Host "Renderer selection: $env:RENDERER"
+          $options = @('--walk-self-test')
+          if ($env:RENDERER -eq 'software') {
+            $options += @('--use-angle=swiftshader','--enable-unsafe-swiftshader')
+          }
           if ($env:TEST_GALLERY -eq 'true') { $options += '--walk-install-gallery-test' }
           $game = Start-Process -FilePath $exe.FullName -ArgumentList $options -PassThru
-          if (-not $game.WaitForExit(900000)) { throw 'Game test timed out' }
-          $report = Join-Path $env:TEMP "WalkNanshan-QA-$($game.Id)/result.json"
+          $testDir = Join-Path $env:TEMP "WalkNanshan-QA-$($game.Id)"
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          try {
+            while (-not $game.WaitForExit(15000)) {
+              $frames = @(Get-ChildItem -LiteralPath $testDir -Filter '*.jpg' -File -ErrorAction SilentlyContinue)
+              $files = @(Get-ChildItem -LiteralPath $exe.Directory.FullName -Filter '*-Gallery-*' -File)
+              $bytes = ($files | Measure-Object -Property Length -Sum).Sum
+              Write-Host "After $([int]$clock.Elapsed.TotalSeconds)s: $($frames.Name -join ', ') | gallery $([long]$bytes) bytes"
+              if ($clock.Elapsed.TotalMinutes -ge 15) { throw 'Game test timed out' }
+            }
+          } finally {
+            New-Item -ItemType Directory -Force 'evidence' | Out-Null
+            foreach ($name in @('street.jpg','car.jpg','result.json')) {
+              $file = Join-Path $testDir $name
+              if (Test-Path -LiteralPath $file) { Copy-Item -LiteralPath $file -Destination 'evidence' }
+            }
+            Get-ChildItem -LiteralPath $testDir -Filter 'Nanshan-*.jpg' -File -ErrorAction SilentlyContinue |
+              Copy-Item -Destination 'evidence'
+          }
+          $report = Join-Path $testDir 'result.json'
           Write-Host "Exit code $($game.ExitCode)"
           $json = Get-Content -Raw -LiteralPath $report
           Write-Host $json
@@ -67,3 +98,11 @@ jobs:
             if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $digests[$part-1]) { throw "Bad gallery archive $part" }
             Write-Host "Verified 300 original photos in archive $part"
           }
+      - name: Save game screenshots and the Windows test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-game-evidence-${{ inputs.renderer }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
