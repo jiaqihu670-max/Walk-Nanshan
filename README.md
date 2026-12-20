@@ -6,16 +6,27 @@ Explore Shenzhen’s Nanshan District on foot or by car. Start on Keyuan South R
 
 ## Download v0.27.2
 
+**Recommended downloads** · One file per platform
+
+**[Download for Mac · 4K Lite (DMG, 1.51 GB)](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-4K-Lite-v0.27.2-macOS-arm64.dmg)**
+
+**[Download for Windows · HD Lite (ZIP, 1.36 GB)](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Windows-HD-x64.zip)**
+
+Both Lite editions include the high-detail city, walking routes and driving. Choose Full if you want all 900 street photographs available offline.
+
 | Edition | Files to download | Download | On disk |
 | :-- | :-- | --: | --: |
-| **Windows HD Lite** | **[Download game ZIP](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Windows-HD-x64.zip)** | 1.36 GB | 1.55 GB |
+| **macOS 4K Lite** | [Single DMG](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-4K-Lite-v0.27.2-macOS-arm64.dmg) | 1.51 GB | 5.64 GB |
+| **macOS 4K Full** | **Download all three** · [Part 1](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-4K-v0.27.2-macOS-arm64.dmg) · [Part 2](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-4K-v0.27.2-macOS-arm64.002.dmgpart) · [Part 3](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-4K-v0.27.2-macOS-arm64.003.dmgpart) | 5.91 GB | 10.03 GB |
+| **Windows HD Lite** | [Single game ZIP](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Windows-HD-x64.zip) | 1.36 GB | 1.55 GB |
 | **Windows HD Full** | [Same game ZIP](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Windows-HD-x64.zip) + [Photos 1](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Gallery-1.zip) · [Photos 2](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Gallery-2.zip) · [Photos 3](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Gallery-3.zip) | 5.76 GB | 5.95 GB |
 | **Windows Classic** | [Classic ZIP](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-v0.27.2-Windows-x64.zip) | 176 MB | 369 MB |
-| **macOS 4K** | [Part 1](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-4K-v0.27.2-macOS-arm64.dmg) · [Part 2](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-4K-v0.27.2-macOS-arm64.002.dmgpart) · [Part 3](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-4K-v0.27.2-macOS-arm64.003.dmgpart) | 5.91 GB | 10.03 GB |
 
-**Start with HD Lite for Windows.** Lite and Full have the same high-detail city, driving and walking routes. Full adds 900 offline street photographs. You can add the photos later without downloading the game again.
+**Mac users** · Lite needs only the single DMG. Parts 1, 2 and 3 belong to Full. Save all three in the same folder and open **Part 1 only**.
 
-Both Windows builds require 64-bit Windows 10 or 11 (x64) and WebGL 2 support. The Mac build requires macOS 14 or later on Apple silicon. All editions use a Simplified Chinese interface.
+**Windows users** · Start with HD Lite. You can add the photo packs later from the game without downloading the city again.
+
+The Mac editions require macOS 14 or later on Apple silicon. The Windows editions require Windows 10 or 11 (x64) and WebGL 2 support. All editions use a Simplified Chinese interface.
 
 [Installation](#installation) · [Controls](#controls) · [SHA-256 checksums](#verify-your-download)
 
@@ -77,13 +88,23 @@ For a smaller download, extract the [original Classic ZIP](https://github.com/ji
 
 Both Windows builds are unsigned. GitHub’s automatic “Source code” archives contain repository files only. Use the game downloads above.
 
-### macOS 4K
+### macOS 4K Lite
+
+1. Download the [single Lite DMG](https://github.com/jiaqihu670-max/Walk-Nanshan/releases/download/v0.27.2/Walk-Nanshan-4K-Lite-v0.27.2-macOS-arm64.dmg). Allow **8 GB of free space** for the download and the installed app. No other files are needed.
+2. Open the DMG and drag **`漫步南山 · 4K 轻量版`** to **Applications**.
+3. When copying finishes, eject the disk image and launch the game from Applications.
+
+Lite keeps the native Metal scene, 4K rendering and Classic mode. Exploring the city works offline. Viewing street photographs may require a connection to the original image host. To use the entire gallery offline on a Mac, install Full. The Windows photo ZIPs are for Windows only.
+
+### macOS 4K Full
+
+The three parts form one disk image. Part 1 opens the image, and Parts 2 and 3 contain the remaining data. Each part is required.
 
 1. Allow **18 GB of free space** for the disk image and app. Save all three parts to the same folder with their original filenames.
 2. Open **Part 1** (`.dmg`). macOS reads the two `.dmgpart` files automatically. If the image fails to open, check for missing parts or duplicate filename suffixes such as `(1)`.
 3. Drag **`漫步南山 · 全境 4K`** to **Applications**. Once copying finishes, eject the disk image and launch the app from Applications.
 
-This build has a local signature and has not been notarized by Apple. See [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445) for details.
+Both Mac editions are locally signed and have not been notarized by Apple. See [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445) for details.
 
 ## Controls
 
@@ -128,15 +149,16 @@ c5d326b1c18223b6bf2af10f08dcb161be4eaadad393ab60db4ee47706151e13  Walk-Nanshan-v
 </details>
 
 <details>
-<summary>macOS · All three disk image files</summary>
+<summary>macOS · One file for Lite or all three parts for Full</summary>
 
-Run this command in Terminal from the folder containing the three parts.
+Run this command in Terminal from the download folder. Compare the entry for Lite or the three entries for Full.
 
 ```sh
-shasum -a 256 Walk-Nanshan-4K-v0.27.2-macOS-arm64*.dmg*
+shasum -a 256 Walk-Nanshan-4K-*v0.27.2-macOS-arm64*.dmg*
 ```
 
 ```text
+b628a0978d6f3c0ed33e3ba526db08f109267b34c6fce71739332290a52b17b4  Walk-Nanshan-4K-Lite-v0.27.2-macOS-arm64.dmg
 c505eb800fc02c0a4103081e5cd1cb6b2a7e807a0ee94d571bbc1d4131f48095  Walk-Nanshan-4K-v0.27.2-macOS-arm64.dmg
 3c6c7770bb83a4dbc2ce01cf64411f66def2b1432cd1f632b565964341039eba  Walk-Nanshan-4K-v0.27.2-macOS-arm64.002.dmgpart
 08ae7028e39d169d70b398456fbb44619de6b59495be228b48dad8bbed86d9b4  Walk-Nanshan-4K-v0.27.2-macOS-arm64.003.dmgpart
@@ -146,6 +168,6 @@ c505eb800fc02c0a4103081e5cd1cb6b2a7e807a0ee94d571bbc1d4131f48095  Walk-Nanshan-4
 
 ## Project information
 
-This repository hosts the downloads, documentation and [Windows verification workflow](.github/workflows/windows-hd.yml). Development sources are maintained separately. Gameplay works offline. Downloading the optional packs and opening external map links require an internet connection.
+This repository hosts the downloads, documentation and [Windows verification workflow](.github/workflows/windows-hd.yml). Development sources are maintained separately. Gameplay works offline. Online photographs, optional downloads and external map links require an internet connection.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Each build includes its data and asset credits. The Windows HD photo index lists the source, photographer and license for each image. Streets and traffic are simulated. Do not use the game for real-world navigation.
